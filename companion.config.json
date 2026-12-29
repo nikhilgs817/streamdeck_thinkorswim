@@ -22,7 +22,8 @@
       "theme": "thinkorswim",
       "trading": "submit",
       "description": "Send your configured immediate Buy hotkey once, using the symbol, account, quantity and order defaults in the trading app.",
-      "setup": "In Setup > Application Settings > Hot keys > Active Trader, assign the Buy action. Match that hotkey here and verify its immediate-submit behavior in paperMoney. The app controls quantity, template and Auto Send."
+      "suggest": "Alt+B",
+      "setup": "In Setup > Application Settings > Hot keys > Active Trader, enable the category and assign Buy @mkt (default Alt+B). Match that hotkey here and verify its behavior in paperMoney. The app controls quantity, template and Auto Send. This key stays SETUP until you enter the hotkey."
     },
     {
       "id": "sell",
@@ -31,7 +32,8 @@
       "theme": "thinkorswim",
       "trading": "submit",
       "description": "Send your configured immediate Sell hotkey once, using the current trading app defaults.",
-      "setup": "Assign the Sell action in Active Trader hot-key settings, then enter exactly that hotkey here. The app controls quantity and Auto Send."
+      "suggest": "Alt+S",
+      "setup": "Assign Sell @mkt in Active Trader hot-key settings (default Alt+S), then enter exactly that hotkey here. The app controls quantity and Auto Send. This key stays SETUP until you enter the hotkey."
     },
     {
       "id": "otoco",
@@ -40,27 +42,7 @@
       "theme": "thinkorswim",
       "trading": "bracket",
       "description": "Open the editable entry, profit-target and stop-loss bracket. This button does not send the order.",
-      "menu": [
-        [
-          "Trade"
-        ],
-        [
-          "Active Trader"
-        ]
-      ],
-      "choices": [
-        {
-          "names": [
-            "Template"
-          ],
-          "options": [
-            "TRG w/bracket",
-            "TRG w/ bracket",
-            "Trigger with bracket"
-          ]
-        }
-      ],
-      "setup": "This Java app does not expose its bracket picker to Windows accessibility on this PC. Configure an editor-opening hotkey only if supported. Otherwise select Active Trader > Template > TRG w/bracket in the app. This key never guesses a click or submits an order.",
+      "setup": "thinkorswim has no default OTOCO hotkey, and Windows UI Automation cannot read this Java app's menus or Template picker. Bind a supported editor-opening shortcut here, or select Trade > Active Trader > Template > TRG w/bracket in the app. This key never guesses a click or submits an order.",
       "requiresBinding": true
     },
     {
@@ -70,8 +52,8 @@
       "theme": "thinkorswim",
       "trading": "panel",
       "description": "Show open positions in the app, including position size and profit/loss.",
-      "setup": "Uses the General hot-key binding. Change the override if you customized it. Positions and working orders share Monitor > Activity and Positions.",
-      "shortcut": "Ctrl+1"
+      "setup": "Sends Monitor (Ctrl+1) then the first subtab (Alt+1), which is Activity and Positions. Change the override if you customized those shortcuts. Working orders are on the same subtab.",
+      "shortcut": "Ctrl+1 Alt+1"
     },
     {
       "id": "orders",
@@ -80,8 +62,8 @@
       "theme": "thinkorswim",
       "trading": "panel",
       "description": "Show working orders and fills.",
-      "setup": "Uses the General hot-key binding. Change the override if you customized it. Positions and working orders share Monitor > Activity and Positions.",
-      "shortcut": "Ctrl+1"
+      "setup": "Sends Monitor (Ctrl+1) then the first subtab (Alt+1), which is Activity and Positions. Change the override if you customized those shortcuts. Positions are on the same subtab.",
+      "shortcut": "Ctrl+1 Alt+1"
     },
     {
       "id": "activetrader",
@@ -108,74 +90,39 @@
       "name": "Level 2",
       "glyph": "leveltwo",
       "theme": "thinkorswim",
-      "menu": [
-        [
-          "Trade"
-        ],
-        [
-          "Active Trader"
-        ]
-      ],
       "trading": "panel",
-      "description": "Show the Active Trader workspace containing your depth-of-market panels.",
-      "setup": "No working universal shortcut is available for this panel. Assign a supported matching app shortcut, or open it from the app.",
-      "requiresBinding": true
+      "description": "Open the Trade tab, where Active Trader Level 2 panels live. Select Active Trader if it is not already showing.",
+      "setup": "thinkorswim has no dedicated Level 2 hotkey, and Windows UI Automation cannot read this Java app's menus. This key opens Trade with Ctrl+2. Active Trader's subtab number depends on account permissions, so select Active Trader yourself or bind a custom shortcut.",
+      "shortcut": "Ctrl+2"
     },
     {
       "id": "timesales",
       "name": "Time & Sales",
       "glyph": "timesales",
       "theme": "thinkorswim",
-      "menu": [
-        [
-          "Trade"
-        ],
-        [
-          "Active Trader"
-        ]
-      ],
       "trading": "panel",
-      "description": "Show the trading workspace containing Time & Sales.",
-      "setup": "No working universal shortcut is available for this panel. Assign a supported matching app shortcut, or open it from the app.",
-      "requiresBinding": true
+      "description": "Open the Trade tab, where Time & Sales is available in Active Trader and All Products. Select the subtab you use if needed.",
+      "setup": "thinkorswim has no dedicated Time & Sales hotkey, and Windows UI Automation cannot read this Java app's menus. This key opens Trade with Ctrl+2. Bind a custom shortcut if you want a different destination.",
+      "shortcut": "Ctrl+2"
     },
     {
       "id": "watchlist",
       "name": "Watchlist",
       "glyph": "watchlist",
       "theme": "thinkorswim",
-      "description": "Assign your Watchlist shortcut from the app hot-key settings.",
+      "description": "Open Watchlist after you bind a shortcut. thinkorswim has no default hotkey that opens the Watchlist gadget.",
       "trading": "panel",
-      "menu": [
-        [
-          "Watchlist",
-          "WatchList"
-        ]
-      ],
       "requiresBinding": true,
-      "setup": "No working universal shortcut is available for this panel. Assign a supported matching app shortcut, or open it from the app."
+      "setup": "Watchlist is a gadget, not a main tab. The only default WatchList hotkey is Ctrl+Space to select a row. Windows UI Automation cannot open the gadget through this Java app's menus. Bind a custom shortcut if you created one, or open Watchlist in the left sidebar."
     },
     {
       "id": "hotkeys",
       "name": "Hot-key setup",
       "glyph": "hotkeys",
       "theme": "thinkorswim",
-      "menu": [
-        [
-          "Setup"
-        ],
-        [
-          "Application Settings...",
-          "Application Settings"
-        ],
-        [
-          "Hot keys",
-          "Hot Keys"
-        ]
-      ],
       "trading": "panel",
-      "description": "Open the app hot-key settings to configure your trading actions.",
-      "setup": "No working universal shortcut is available for this panel. Assign a supported matching app shortcut, or open it from the app.",
+      "description": "Open the app hot-key settings after you bind a shortcut. thinkorswim has no default hotkey for Setup.",
+      "setup": "thinkorswim has no default hotkey for Setup > Application Settings > Hot keys, and Windows UI Automation cannot click that Java menu. Open Setup in the top-right of the app, or bind a custom shortcut here if you created one.",
       "requiresBinding": true
     },
     {
@@ -209,7 +156,7 @@
       "name": "Zoom in",
       "glyph": "zoomin",
       "theme": "thinkorswim",
-      "shortcut": "Ctrl+=",
+      "shortcut": "Ctrl++",
       "description": "Zoom the focused chart in.",
       "hidden": false
     },
@@ -254,7 +201,7 @@
       "name": "Redo",
       "glyph": "redo",
       "theme": "thinkorswim",
-      "shortcut": "Ctrl+Y",
+      "shortcut": "Ctrl+Shift+Z",
       "description": "Redo in the selected editable field or editor.",
       "hidden": true
     },
@@ -400,7 +347,8 @@
       "description": "Hold for one second to send the configured close-position action once. Match its cancel/close behavior in your broker.",
       "trading": "submit",
       "requiresBinding": true,
-      "setup": "Requires a supported, verified broker hotkey. This action has no guessed default. If your broker does not provide it, use Positions / Orders to manage it manually.",
+      "suggest": "Alt+F",
+      "setup": "Requires a supported, verified broker hotkey. Active Trader Flat Position defaults to Alt+F after that category is enabled, and it still asks for confirmation unless Auto Send is on. This key has no automatic default. If unsupported, manage the position in Monitor > Activity and Positions.",
       "holdMs": 1000
     },
     {
@@ -426,7 +374,7 @@
   ],
   "uuid": "com.windowstoolkit.thinkorswim",
   "name": "thinkorswim Controls",
-  "version": "2.1.0.0",
+  "version": "2.1.1.0",
   "profile": "profiles/thinkorswim",
   "selector": {
     "names": [
@@ -434,7 +382,12 @@
       "javaw",
       "java"
     ],
-    "path": "[\\\\/]thinkorswim(?:[\\\\/]|\\.exe$)"
+    "path": "[\\\\/]thinkorswim(?:[\\\\/]|\\.exe$)",
+    "title": "thinkorswim",
+    "commandLine": "thinkorswim",
+    "monitor": [
+      "thinkorswim"
+    ]
   },
   "trading": true,
   "references": [

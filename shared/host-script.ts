@@ -78,6 +78,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 
 public static class WinToolkitIcon {
 	[ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -257,6 +258,7 @@ public static class WinToolkitWin {
 	[DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 	[DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr h);
 	[DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
 
 	public static string ForegroundProcess() {
 		IntPtr h = GetForegroundWindow();
@@ -276,23 +278,60 @@ public static class WinToolkitWin {
 	public static int ForegroundPid() { IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return 0; uint pid; GetWindowThreadProcessId(h, out pid); return (int)pid; }
 	// Win+<key> (for example Win+H voice typing). SendKeys cannot press the Windows key.
 	public static void WinKey(byte vk) { keybd_event(0x5B, 0, 0, UIntPtr.Zero); keybd_event(vk, 0, 0, UIntPtr.Zero); keybd_event(vk, 0, 2, UIntPtr.Zero); keybd_event(0x5B, 0, 2, UIntPtr.Zero); }
+	public static string Title(IntPtr h) {
+		System.Text.StringBuilder s = new System.Text.StringBuilder(512);
+		GetWindowText(h, s, s.Capacity);
+		return s.ToString();
+	}
+	public static bool TitleMatch(int pid, string pattern) {
+		if (string.IsNullOrEmpty(pattern)) return false;
+		bool hit = false;
+		EnumWindows(delegate (IntPtr h, IntPtr l) {
+			uint wp; GetWindowThreadProcessId(h, out wp);
+			if (wp != (uint)pid || !IsWindowVisible(h)) return true;
+			if (System.Text.RegularExpressions.Regex.IsMatch(Title(h), pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase)) { hit = true; return false; }
+			return true;
+		}, IntPtr.Zero);
+		return hit;
+	}
 	// Brings the most recent window of any of the named processes to the front. Returns false if none is running.
 	public static bool Activate(string names) {
 		HashSet<uint> pids = new HashSet<uint>();
 		foreach (string n in names.Split('|')) { foreach (Process p in Process.GetProcessesByName(n)) pids.Add((uint)p.Id); }
+		return ActivateIds(pids, null);
+	}
+	// Same as Activate, but only for process IDs that already passed identity checks.
+	public static bool ActivatePids(string ids, string titlePattern) {
+		HashSet<uint> pids = new HashSet<uint>();
+		foreach (string id in (ids ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)) {
+			uint pid; if (uint.TryParse(id, out pid)) pids.Add(pid);
+		}
+		return ActivateIds(pids, titlePattern);
+	}
+	private static bool ActivateIds(HashSet<uint> pids, string titlePattern) {
 		if (pids.Count == 0) return false;
 		IntPtr fg = GetForegroundWindow(); uint fpid; GetWindowThreadProcessId(fg, out fpid);
 		if (pids.Contains(fpid)) return true;
-		IntPtr best = IntPtr.Zero;
-		EnumWindows(delegate (IntPtr h, IntPtr l) { uint wp; GetWindowThreadProcessId(h, out wp); if (pids.Contains(wp) && IsAppWindow(h)) { best = h; return false; } return true; }, IntPtr.Zero);
-		if (best == IntPtr.Zero) return false;
-		if (IsIconic(best)) ShowWindow(best, 9);
+		IntPtr titled = IntPtr.Zero, main = IntPtr.Zero, best = IntPtr.Zero;
+		EnumWindows(delegate (IntPtr h, IntPtr l) {
+			uint wp; GetWindowThreadProcessId(h, out wp);
+			if (!pids.Contains(wp) || !IsAppWindow(h)) return true;
+			if (best == IntPtr.Zero) best = h;
+			if (!string.IsNullOrEmpty(titlePattern) && System.Text.RegularExpressions.Regex.IsMatch(Title(h), titlePattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
+				if (titled == IntPtr.Zero) titled = h;
+				if (Title(h).IndexOf("Main@", StringComparison.OrdinalIgnoreCase) >= 0) { main = h; return false; }
+			}
+			return true;
+		}, IntPtr.Zero);
+		IntPtr target = main != IntPtr.Zero ? main : titled != IntPtr.Zero ? titled : best;
+		if (target == IntPtr.Zero) return false;
+		if (IsIconic(target)) ShowWindow(target, 9);
 		uint fgThread = GetWindowThreadProcessId(fg, out fpid), me = GetCurrentThreadId();
 		bool attached = fgThread != 0 && fgThread != me && AttachThreadInput(me, fgThread, true);
-		BringWindowToTop(best);
-		bool ok = SetForegroundWindow(best);
+		BringWindowToTop(target);
+		bool ok = SetForegroundWindow(target);
 		if (attached) AttachThreadInput(me, fgThread, false);
-		if (!ok) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); SetForegroundWindow(best); }
+		if (!ok) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); SetForegroundWindow(target); }
 		return true;
 	}
 
@@ -778,11 +817,31 @@ while ($true) {
 			}
 			'appkeys' {
 				# a[0] = process names ("Claude"), a[1] = executable path pattern, a[2] = JSON steps [{k:"^+o"},{w:120},{win:72}]
+				# a[3] = optional window-title pattern, a[4] = optional command-line pattern
 				# Fails closed: nothing is typed unless the verified app is in front, and it stops if focus moves away.
 				Ensure-Native
 				$names = $a[0].Split('|')
-				$isApp = { param($procId) try { $pr = Get-Process -Id $procId -ErrorAction Stop; if ($names -notcontains $pr.ProcessName) { return $false }; if ($a[1]) { $pa = ''; try { $pa = $pr.Path } catch { }; if (-not $pa -or $pa -notmatch $a[1]) { return $false } }; return $true } catch { return $false } }
-				if (-not [WinToolkitWin]::Activate($a[0])) { $status = 'miss'; $msg = 'Open the app first.'; break }
+				$titlePat = if ($a.Count -gt 3) { [string]$a[3] } else { '' }
+				$cmdPat = if ($a.Count -gt 4) { [string]$a[4] } else { '' }
+				$isApp = {
+					param($procId)
+					try {
+						$pr = Get-Process -Id $procId -ErrorAction Stop
+						if ($names -notcontains $pr.ProcessName) { return $false }
+						$pa = ''; try { $pa = [string]$pr.Path } catch { }
+						$cmd = ''; try { $cmd = [string](Get-CimInstance Win32_Process -Filter ("ProcessId=" + $procId) -ErrorAction Stop).CommandLine } catch { }
+						$titleOk = $titlePat -and [WinToolkitWin]::TitleMatch([int]$procId, $titlePat)
+						$pathOk = $a[1] -and $pa -and ($pa -match $a[1])
+						$cmdOk = $cmdPat -and $cmd -and ($cmd -match $cmdPat)
+						$generic = $pr.ProcessName -match '^(java|javaw)$'
+						if ($generic) { return [bool]($pathOk -or $titleOk -or $cmdOk) }
+						if (-not $a[1] -or $pathOk) { return $true }
+						return [bool]($titleOk -or $cmdOk)
+					} catch { return $false }
+				}
+				$ids = @(Get-Process | Where-Object { & $isApp $_.Id } | ForEach-Object { [string]$_.Id })
+				if (-not $ids.Count) { $status = 'miss'; $msg = 'Open the app first.'; break }
+				if (-not [WinToolkitWin]::ActivatePids(($ids -join '|'), $titlePat)) { $status = 'miss'; $msg = 'Open the app first.'; break }
 				Start-Sleep -Milliseconds 90
 				$target = [WinToolkitWin]::ForegroundPid()
 				if (-not (& $isApp $target)) { $status = 'miss'; $msg = 'The app did not come to the front. Nothing was sent.'; break }

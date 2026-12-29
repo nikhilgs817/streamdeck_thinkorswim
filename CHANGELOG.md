@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1 — 2026-12-29
+
+- **Functional reliability:** trading keys bring the verified thinkorswim window to the front before sending a hotkey, and a press is kept for 2 seconds instead of 200 ms so a normal Stream Deck press is not dropped.
+- **App matching:** `java` / `javaw` is accepted only with a thinkorswim install path, command line or window title. Stream Deck no longer monitors every Java process.
+- **Shortcuts:** Positions and Orders open Monitor › Activity and Positions with Ctrl+1 Alt+1. Chart zoom in is Ctrl++, and Redo is Ctrl+Shift+Z. Level 2 and Time & Sales open Trade with Ctrl+2.
+- **Honest SETUP keys:** OTOCO, Watchlist and Hot-key setup no longer claim a Java menu fallback that Windows cannot run. Buy and Sell still require an explicit hotkey and now suggest Alt+B / Alt+S.
+- thinkorswim hotkeys such as Alt+B, Alt+[ and Ctrl+Shift+Z are accepted by the trading-chord checker.
+
 ## 2.1.0 — 2026-11-25
 
 - **Design System 4**, shared with Windows Toolkit 3.1: new **Glass** look (now the default) and **Mono** look, alongside the app's own Dark and Light looks, Vivid, Neon (formerly Colourful) and Pro.

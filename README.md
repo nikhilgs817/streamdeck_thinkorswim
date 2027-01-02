@@ -1,6 +1,6 @@
 # thinkorswim Controls
 
-Unofficial Windows companion for Elgato Stream Deck. Version 2.1.0.0.
+Unofficial Windows companion for Elgato Stream Deck. Version 2.1.1.0.
 
 Three editable pages organize preparation, execution and position management. Stocks only: no options workflow is bundled.
 
@@ -8,11 +8,11 @@ Three editable pages organize preparation, execution and position management. St
 - Plan: chart confirmation, watchlist, trade plan and risk check. Use linked Daily, 5-minute and 2-minute charts for context, confirmation and timing.
 - Manage: partial exit, breakeven, trailing-stop, orders and journal. The partial-exit workflow is intended for a one-third reduction after a planned 1R move; the broker must supply any position-dependent calculation.
 
-**Broker setup is required.** Buy/Sell send one explicitly configured broker hotkey using the app's symbol, account, quantity and order defaults. They do not calculate an order or append Enter. A press is never queued, retried, or repeated while held. The trading app must already be in front. Cancel orders and Flatten require a one-second hold; releasing early or leaving the page cancels that press.
+**Broker setup is required.** Buy/Sell send one explicitly configured broker hotkey using the app's symbol, account, quantity and order defaults. They do not calculate an order or append Enter. A press is never queued, retried, or repeated while held. Shortcut and trading keys bring the verified thinkorswim window to the front first, then send nothing if that window cannot be confirmed. Cancel orders and Flatten require a one-second hold; releasing early or leaving the page cancels that press.
 
-Keys marked SETUP have no working default. Match a broker-supported hotkey in the inspector. Trim 1/3, Stop to B/E and Trail stop require corresponding broker capabilities; the plugin cannot infer fills, position size or stop prices. If unsupported, manage the order in Positions / Orders. Trade plan, Risk check and Journal accept your own full http(s) URLs. No personal service addresses are bundled.
+Keys marked SETUP have no working default. Match a broker-supported hotkey in the inspector. Buy and Sell suggest the official Active Trader defaults Alt+B and Alt+S, but those hotkeys stay off until you enable the Active Trader category and type the shortcut into the key. Trim 1/3, Stop to B/E and Trail stop require corresponding broker capabilities; the plugin cannot infer fills, position size or stop prices. If unsupported, manage the order in Positions / Orders. Trade plan, Risk check and Journal accept your own full http(s) URLs. No personal service addresses are bundled.
 
-thinkorswim supports direct Active Trader orders with Auto Send. Configure and verify the intended Buy/Sell behavior in paperMoney first. General Monitor, Scan and Charts shortcuts are provided and can be overridden; the Trade shortcut may be customized. This installation exposes no usable Java control tree for the bracket template picker, so OTOCO requires a supported editor-opening shortcut or manual selection of Active Trader > Template > TRG w/bracket. The plugin does not claim automatic template selection works on inaccessible Java controls.
+thinkorswim supports direct Active Trader orders with Auto Send. Configure and verify the intended Buy/Sell behavior in paperMoney first. General Monitor, Scan, Trade and Charts shortcuts are provided and can be overridden. thinkorswim is a Java desktop app, and Windows UI Automation cannot read its menus or Template picker. OTOCO, Watchlist and Hot-key setup therefore stay SETUP until you bind a shortcut. Level 2 and Time & Sales open the Trade tab; select Active Trader yourself if it is not already showing.
 
 The Custom shortcut and other non-trading keys send one shortcut and never Enter, so they cannot be used to bypass the trading safeguards. The input dispatcher and deck behavior are tested with isolated fixtures. No live orders were placed, changed or cancelled during validation.
 
@@ -20,7 +20,7 @@ The Custom shortcut and other non-trading keys send one shortcut and never Enter
 
 ## Install in three steps
 
-1. Download **ThinkorswimControls-Installer-2.1.0.0.zip** from [Releases](https://github.com/nikhilgs817/streamdeck_thinkorswim/releases/latest).
+1. Download **ThinkorswimControls-Installer-2.1.1.0.zip** from [Releases](https://github.com/nikhilgs817/streamdeck_thinkorswim/releases/latest).
 2. Right-click the ZIP, choose **Extract All**, and open the extracted folder.
 3. Double-click **Install-ThinkorswimControls.cmd**. Wait for the installation success message; Stream Deck restarts automatically.
 
@@ -59,24 +59,24 @@ Also in the action list: Copy, Paste, Undo, Redo, Next field, Previous field, Di
 | Back | Return to the main Stream Deck keys. | Returns to your main keys |
 | Buy | Send your configured immediate Buy hotkey once, using the symbol, account, quantity and order defaults in the trading app. | Your broker hotkey (SETUP until set) |
 | Sell | Send your configured immediate Sell hotkey once, using the current trading app defaults. | Your broker hotkey (SETUP until set) |
-| OTOCO | Open the editable entry, profit-target and stop-loss bracket. This button does not send the order. | App menu: Trade › Active Trader |
-| Positions | Show open positions in the app, including position size and profit/loss. | Ctrl+1 |
-| Orders | Show working orders and fills. | Ctrl+1 |
+| OTOCO | Open the editable entry, profit-target and stop-loss bracket. This button does not send the order. | SETUP until you bind a shortcut; otherwise select Trade › Active Trader › Template › TRG w/bracket in the app |
+| Positions | Show open positions on Monitor › Activity and Positions. | Ctrl+1 Alt+1 |
+| Orders | Show working orders and fills on Monitor › Activity and Positions. | Ctrl+1 Alt+1 |
 | Trade | Open the Trade workspace. Select Active Trader there. Override if your General > Trade hotkey is customized. | Ctrl+2 |
 | Charts | Show the chart workspace. | Ctrl+6 |
-| Level 2 | Show the Active Trader workspace containing your depth-of-market panels. | App menu: Trade › Active Trader |
-| Time & Sales | Show the trading workspace containing Time & Sales. | App menu: Trade › Active Trader |
-| Watchlist | Assign your Watchlist shortcut from the app hot-key settings. | App menu: Watchlist |
-| Hot-key setup | Open the app hot-key settings to configure your trading actions. | App menu: Setup › Application Settings... › Hot keys |
+| Level 2 | Open the Trade tab, where Active Trader Level 2 panels live. Select Active Trader if needed. | Ctrl+2 |
+| Time & Sales | Open the Trade tab, where Time & Sales is available. Select the subtab you use if needed. | Ctrl+2 |
+| Watchlist | Bind a Watchlist shortcut if you created one. thinkorswim has no default hotkey that opens the gadget. | SETUP until set |
+| Hot-key setup | Bind a shortcut if you created one. thinkorswim has no default hotkey for Setup. | SETUP until set; otherwise use Setup › Application Settings › Hot keys in the app |
 | Focus app | Bring the verified app window to the front. | Brings the app window to the front |
 | Chart settings | Open chart settings with a chart selected. Match your app shortcut if customized. | Ctrl+S |
 | Time frame | Open chart time-frame setup with a chart selected. | Ctrl+T |
-| Zoom in | Zoom the focused chart in. | Ctrl+= |
+| Zoom in | Zoom the focused chart in. | Ctrl++ |
 | Zoom out | Zoom the focused chart out. | Ctrl+- |
 | Copy | Copy in the app. An optional custom shortcut can replace the default. | Ctrl+C |
 | Paste | Paste in the app. An optional custom shortcut can replace the default. | Ctrl+V |
 | Undo | Undo in the selected editable field or editor. | Ctrl+Z |
-| Redo | Redo in the selected editable field or editor. | Ctrl+Y |
+| Redo | Redo in the selected editable field or editor. | Ctrl+Shift+Z |
 | Next field | Next field in the app. An optional custom shortcut can replace the default. | Tab |
 | Previous field | Previous field in the app. An optional custom shortcut can replace the default. | Shift+Tab |
 | Dismiss | Dismiss a menu or dialog. Does not submit a form. | Escape |
@@ -132,8 +132,8 @@ Select a key in Stream Deck and open **Look**:
 
 ## Troubleshooting
 
-- **Nothing happens when I press a key.** Shortcut keys bring thinkorswim to the front first and send nothing if another window stays in front. Click into thinkorswim once and press again.
-- **A key shows SETUP.** It has no working default. Select it and type the matching hotkey from your trading app into **Shortcut**.
+- **Nothing happens when I press a key.** Shortcut and trading keys bring the verified thinkorswim window to the front first and send nothing if that window cannot be confirmed. Open thinkorswim, then press again. A generic Java window is not treated as thinkorswim.
+- **A key shows SETUP.** It has no working default. Select it and type the matching hotkey from your trading app into **Shortcut**. Buy and Sell suggest Alt+B and Alt+S after Active Trader hotkeys are enabled. OTOCO, Watchlist, Hot-key setup and the manage keys stay SETUP until you bind them. Windows cannot read this Java app's menus, so those keys do not fall back to a menu click.
 - **A key does the wrong thing, or stopped working after an app update.** thinkorswim may have changed or you may have customised that shortcut. Select the key and type the current shortcut into **Shortcut**; leave it empty to use the built-in control again.
 - **The keys don't appear when I open thinkorswim.** Automatic switching needs Windows Toolkit 2.6 or later (the installer adds it), the bundled **thinkorswim** profile, and **Follow focus** ticked in the **Back** key's settings. You can always pick the profile yourself from Stream Deck's profile list.
 - **After Back, the app keys don't come back right away.** That's on purpose: they return the next time you leave the app and come back to it.

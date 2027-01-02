@@ -9,7 +9,7 @@ $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 $data=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine())) | ConvertFrom-Json
 Add-Type @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Runtime.InteropServices; using System.Text;
 public static class ToolkitAppWindow {
  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
@@ -18,24 +18,57 @@ public static class ToolkitAppWindow {
  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
  [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a,uint b,bool attach);
+ [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
  [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
  public delegate bool EnumProc(IntPtr h,IntPtr l);
  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc callback,IntPtr l);
- public static IntPtr Window(int pid){IntPtr result=IntPtr.Zero;EnumWindows(delegate(IntPtr h,IntPtr l){uint p;GetWindowThreadProcessId(h,out p);if(p==pid&&IsWindowVisible(h)){result=h;return false;}return true;},IntPtr.Zero);return result;}
+ public static string Title(IntPtr h){ var s=new StringBuilder(512); GetWindowText(h,s,s.Capacity); return s.ToString(); }
+ public static bool TitleMatch(int pid, string pattern){
+  if(pid<=0||string.IsNullOrEmpty(pattern)) return false;
+  bool hit=false;
+  try { EnumWindows(delegate(IntPtr h,IntPtr l){ uint p; GetWindowThreadProcessId(h,out p); if(p!=pid||!IsWindowVisible(h)) return true; if(System.Text.RegularExpressions.Regex.IsMatch(Title(h), pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase)){ hit=true; return false;} return true; }, IntPtr.Zero); } catch { return false; }
+  return hit;
+ }
+ public static IntPtr Window(int pid, string pattern){
+  IntPtr titled=IntPtr.Zero, main=IntPtr.Zero, any=IntPtr.Zero;
+  EnumWindows(delegate(IntPtr h,IntPtr l){
+   uint p; GetWindowThreadProcessId(h,out p);
+   if(p!=pid||!IsWindowVisible(h)) return true;
+   if(any==IntPtr.Zero) any=h;
+   string title=Title(h);
+   if(!string.IsNullOrEmpty(pattern) && System.Text.RegularExpressions.Regex.IsMatch(title, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase)){
+    if(titled==IntPtr.Zero) titled=h;
+    if(title.IndexOf("Main@", StringComparison.OrdinalIgnoreCase)>=0){ main=h; return false; }
+   }
+   return true;
+  },IntPtr.Zero);
+  return main!=IntPtr.Zero?main:titled!=IntPtr.Zero?titled:any;
+ }
  public static int ForegroundPid(){uint p;GetWindowThreadProcessId(GetForegroundWindow(),out p);return (int)p;}
- public static void Focus(IntPtr h){uint pid;uint thread=GetWindowThreadProcessId(GetForegroundWindow(),out pid),me=GetCurrentThreadId();bool attached=thread!=0&&thread!=me&&AttachThreadInput(me,thread,true);try{SetForegroundWindow(h);}finally{if(attached)AttachThreadInput(me,thread,false);}}
+ public static void Focus(IntPtr h){uint pid;uint thread=GetWindowThreadProcessId(GetForegroundWindow(),out pid),me=GetCurrentThreadId();bool attached=thread!=0&&thread!=me&&AttachThreadInput(me,thread,true);try{BringWindowToTop(h);SetForegroundWindow(h);}finally{if(attached)AttachThreadInput(me,thread,false);}}
 }
 '@
+function Get-AppPath($p){ try { if($p.Path){ return [string]$p.Path } } catch {}; return '' }
+function Get-AppCommand($id){ try { return [string](Get-CimInstance Win32_Process -Filter ("ProcessId="+$id) -ErrorAction Stop).CommandLine } catch { return '' } }
 function Matches-App($p){
  if(-not $p -or $data.selector.names -notcontains $p.ProcessName){return $false}
- if($data.selector.path -and (-not $p.Path -or $p.Path -notmatch $data.selector.path)){return $false}
- return $true
+ $path=Get-AppPath $p
+ $cmd=if($p.Id){Get-AppCommand $p.Id}else{''}
+ $titleOk=$false
+ if($data.selector.title -and $p.Id){ try { $titleOk=[ToolkitAppWindow]::TitleMatch([int]$p.Id, [string]$data.selector.title) } catch { $titleOk=$false } }
+ $pathOk=$data.selector.path -and $path -and ($path -match $data.selector.path)
+ $cmdOk=$data.selector.commandLine -and $cmd -and ($cmd -match $data.selector.commandLine)
+ $generic=$p.ProcessName -match '^(java|javaw)$'
+ if($generic){ return [bool]($pathOk -or $titleOk -or $cmdOk) }
+ if(-not $data.selector.path -or $pathOk){ return $true }
+ return [bool]($titleOk -or $cmdOk)
 }
 try{
  $front=[ToolkitAppWindow]::ForegroundPid()
  $candidates=@(Get-Process | Where-Object {Matches-App $_} | Sort-Object @{Expression={if($_.Id -eq $front){0}else{1}}})
  $chosen=$null;$window=[IntPtr]::Zero
- foreach($candidate in $candidates){$window=[ToolkitAppWindow]::Window($candidate.Id);if($window -ne [IntPtr]::Zero){$chosen=$candidate;break}}
+ foreach($candidate in $candidates){$window=[ToolkitAppWindow]::Window($candidate.Id, [string]$data.selector.title);if($window -ne [IntPtr]::Zero){$chosen=$candidate;break}}
  if(-not $chosen){throw 'Open the app first. No matching app window was found.'}
  if([ToolkitAppWindow]::IsIconic($window)){$null=[ToolkitAppWindow]::ShowWindow($window,9)}
  [ToolkitAppWindow]::Focus($window);Start-Sleep -Milliseconds 120

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const config=JSON.parse(readFileSync('companion.config.json','utf8'));
+const byId=Object.fromEntries(config.commands.map(c=>[c.id,c]));
+let count=0;const check=(name,test)=>{assert.ok(test,name);console.log('PASS '+name);count++;};
+check('Monitor keys open Activity and Positions',byId.positions.shortcut==='Ctrl+1 Alt+1'&&byId.orders.shortcut==='Ctrl+1 Alt+1');
+check('Trade, Charts and Scan keep official tab shortcuts',byId.activetrader.shortcut==='Ctrl+2'&&byId.charts.shortcut==='Ctrl+6'&&byId.scan.shortcut==='Ctrl+4');
+check('chart zoom and redo match official thinkorswim shortcuts',byId.zoomin.shortcut==='Ctrl++'&&byId.zoomout.shortcut==='Ctrl+-'&&byId.redo.shortcut==='Ctrl+Shift+Z');
+check('Level 2 and Time & Sales open Trade instead of a dead menu fallback',byId.leveltwo.shortcut==='Ctrl+2'&&byId.timesales.shortcut==='Ctrl+2'&&!byId.leveltwo.menu&&!byId.timesales.menu&&!byId.leveltwo.requiresBinding&&!byId.timesales.requiresBinding);
+check('OTOCO, Watchlist and Hot-key setup stay unbound with no fake menu path',['otoco','watchlist','hotkeys'].every(id=>byId[id].requiresBinding&&!byId[id].menu&&!byId[id].shortcut));
+check('Buy and Sell stay SETUP and suggest the official Active Trader defaults',!byId.buy.shortcut&&!byId.sell.shortcut&&byId.buy.suggest==='Alt+B'&&byId.sell.suggest==='Alt+S');
+check('manage keys still require an explicit broker binding',['partial','breakeven','trail','flatten','cancelall'].every(id=>byId[id].requiresBinding&&!byId[id].shortcut));
+check('selector verifies java/javaw with path, title and command line',config.selector.names.includes('javaw')&&config.selector.title==='thinkorswim'&&config.selector.commandLine==='thinkorswim'&&JSON.stringify(config.selector.monitor)===JSON.stringify(['thinkorswim']));
+const readme=readFileSync('README.md','utf8');
+check('README no longer claims Java menu fallbacks',!/App menu:/.test(readme));
+check('README documents the real Monitor, Trade and SETUP behavior',readme.includes('Ctrl+1 Alt+1')&&readme.includes('SETUP until set')&&readme.includes('cannot read this Java'));
+console.log(`${count} thinkorswim config checks passed`);

@@ -11,7 +11,7 @@ import { ps } from "./ps.js";
 import { readClaude, readCodex, setUsageLog, untilText, type UsageReading, type UsageSource, type UsageWindow } from "./usage.js";
 import { meterKeySvg } from "./brands/brand-keys.js";
 import { THEMES, svgDataUri } from "./icons.js";
-export type CompanionCommand = { id: string; name: string; glyph: string; theme: string; description: string; shortcut?: string; allowEnter?: boolean; menu?: string[][]; choices?: { names: string[]; options: string[] }[]; operation?: "back" | "focus" | "url" | "page" | "applink"; url?: string; link?: string; page?: number; trading?: "submit" | "bracket" | "panel"; setup?: string; executionNote?: string; hidden?: boolean; holdMs?: number; requiresBinding?: boolean; last?: boolean; waitMs?: number; meter?: { source: UsageSource; window: UsageWindow } };
+export type CompanionCommand = { id: string; name: string; glyph: string; theme: string; description: string; shortcut?: string; suggest?: string; allowEnter?: boolean; menu?: string[][]; choices?: { names: string[]; options: string[] }[]; operation?: "back" | "focus" | "url" | "page" | "applink"; url?: string; link?: string; page?: number; trading?: "submit" | "bracket" | "panel"; setup?: string; executionNote?: string; hidden?: boolean; holdMs?: number; requiresBinding?: boolean; last?: boolean; waitMs?: number; meter?: { source: UsageSource; window: UsageWindow } };
 export type CompanionConfig = { uuid: string; name: string; profile: string; selector: AppSelector; commands: CompanionCommand[]; design?: Record<string, unknown>; linkScheme?: string; fastKeys?: boolean; trading?: boolean };
 
 /** Turns "Ctrl+Shift+O" / "Ctrl+Shift+; Up" / "Win+H" into verified host steps. */
@@ -170,7 +170,7 @@ export async function bootCompanion(config: CompanionConfig): Promise<void> {
 					}
 					const shortcut = ev.payload.settings.shortcut?.trim() || definition.shortcut;
 					if (definition.operation === "focus" && !shortcut && (config.linkScheme || config.fastKeys)) {
-						await this.feedback(ev.action, await ps.run("appkeys", [config.selector.names.join("|"), config.selector.path || "", "[]"], 8000), false); return;
+						await this.feedback(ev.action, await ps.run("appkeys", [config.selector.names.join("|"), config.selector.path || "", "[]", config.selector.title || "", config.selector.commandLine || ""], 8000), false); return;
 					}
 					// Trading apps: generic keys may only send one chord and never Enter, so they cannot bypass the trading safeguards.
 					if (config.trading && shortcut && !definition.trading && !(definition.allowEnter && !ev.payload.settings.shortcut?.trim()) && (shortcut.trim().split(/\s+/).length > 1 || /(^|\+)(enter|return)$/i.test(shortcut.trim()))) {
@@ -182,7 +182,7 @@ export async function bootCompanion(config: CompanionConfig): Promise<void> {
 						if (!steps) { await this.feedback(ev.action, { status: "miss", message: "Use a shortcut such as Ctrl+Shift+O" }); return; }
 						if (this.#busy.has(ev.action.id)) return;
 						this.#busy.add(ev.action.id);
-						try { await this.feedback(ev.action, await ps.run("appkeys", [config.selector.names.join("|"), config.selector.path || "", JSON.stringify(steps)], 8000), false); }
+						try { await this.feedback(ev.action, await ps.run("appkeys", [config.selector.names.join("|"), config.selector.path || "", JSON.stringify(steps), config.selector.title || "", config.selector.commandLine || ""], 8000), false); }
 						finally { this.#busy.delete(ev.action.id); }
 						return;
 					}
